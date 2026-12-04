@@ -4,6 +4,7 @@ extends RefCounted
 
 const DATA_PATH := "res://data/projectx_tags.json"
 const FORMAT_VERSION := 1
+const LogBridge = preload("res://addons/projectx_tags/px_log_bridge.gd")
 static var storage_path: String = DATA_PATH
 static var _loaded_path: String = ""
 static var _tags: Array[Dictionary] = []
@@ -192,11 +193,13 @@ static func _save(tags: Array[Dictionary]) -> bool:
 	var err := DirAccess.make_dir_recursive_absolute(directory)
 	if err != OK:
 		_last_error = "无法创建 Tag 数据目录：%s" % error_string(err)
+		LogBridge.error("Catalog", "TAG_DIR_CREATE_FAILED", _last_error, {"storage_path": storage_path})
 		return false
 	var temporary := storage_path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		_last_error = "无法保存 Tag 数据：%s" % error_string(FileAccess.get_open_error())
+		LogBridge.error("Catalog", "TAG_FILE_OPEN_FAILED", _last_error, {"storage_path": storage_path})
 		return false
 	file.store_string(JSON.stringify({"version": FORMAT_VERSION, "tags": tags}, "\t") + "\n")
 	file.flush()
@@ -205,11 +208,13 @@ static func _save(tags: Array[Dictionary]) -> bool:
 	if err != OK:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
 		_last_error = "Tag 数据写入失败：%s" % error_string(err)
+		LogBridge.error("Catalog", "TAG_FILE_WRITE_FAILED", _last_error, {"storage_path": storage_path})
 		return false
 	err = DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(storage_path))
 	if err != OK:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
 		_last_error = "Tag 数据替换失败：%s" % error_string(err)
+		LogBridge.error("Catalog", "TAG_FILE_REPLACE_FAILED", _last_error, {"storage_path": storage_path})
 		return false
 	_tags = tags.duplicate(true)
 	_loaded = true
